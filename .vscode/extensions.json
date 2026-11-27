@@ -1,0 +1,10 @@
+{
+  "recommendations": [
+    "anthropic.claude-code",
+    "yonis.claude-quota-tracker",
+    "turja.cccost-dashboard-vscode"
+  ],
+  "unwantedRecommendations": [
+    "gavinleroy.argus"
+  ]
+}
