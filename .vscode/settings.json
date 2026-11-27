@@ -1,0 +1,8 @@
+{
+  "extensions.allowed": {
+    "*": false,
+    "anthropic.claude-code": true,
+    "yonis.claude-quota-tracker": true,
+    "turja.cccost-dashboard-vscode": true
+  }
+}
