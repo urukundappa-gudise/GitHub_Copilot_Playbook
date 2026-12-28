@@ -343,6 +343,7 @@ describe('safety notices', () => {
     render(<App />);
 
     const composer = await screen.findByRole('textbox', { name: /message/i });
+    await waitFor(() => expect(composer).toBeEnabled());
     composer.focus();
     fireEvent.change(composer, { target: { value: 'A qualitative request.' } });
     const form = composer.closest('form');
