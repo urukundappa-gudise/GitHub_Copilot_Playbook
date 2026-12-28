@@ -119,6 +119,13 @@ h2 { margin-bottom: 0; font-family: Georgia, 'Times New Roman', serif; font-size
 .human-field-label { color: var(--muted); font-size: 10px; font-weight: 700; }
 .human-field-input { width: 100%; min-width: 0; padding: 8px 9px; border: 1px solid #cbd6cc; border-radius: 3px; background: white; color: var(--ink); font: inherit; font-size: 12px; }
 .human-field-input:focus-visible { outline: 3px solid #d6aa52; outline-offset: 2px; }
+.date-field { position: relative; display: flex; align-items: stretch; }
+.date-field .human-field-input { padding-right: 38px; }
+.date-field-native { position: absolute; right: 0; bottom: 0; width: 34px; height: 100%; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.date-field-button { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 34px; height: 100%; padding: 0; border: 0; border-left: 1px solid #cbd6cc; border-radius: 0 3px 3px 0; background: #f4f8f5; color: var(--green); cursor: pointer; }
+.date-field-button:hover:not(:disabled) { background: #e4f0e9; }
+.date-field-button:focus-visible { outline: 3px solid #d6aa52; outline-offset: 2px; }
+.date-field-button:disabled { opacity: 0.55; cursor: not-allowed; }
 .human-save-button { justify-self: start; padding: 8px 11px; border: 0; border-radius: 3px; background: var(--green); color: white; cursor: pointer; font-size: 11px; font-weight: 700; }
 .human-save-button.secondary { background: #e4f0e9; color: var(--green); }
 .human-save-button:disabled { opacity: 0.55; cursor: not-allowed; }
