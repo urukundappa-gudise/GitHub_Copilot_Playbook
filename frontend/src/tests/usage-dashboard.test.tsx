@@ -123,4 +123,21 @@ describe('usage dashboard', () => {
 
     expect(await screen.findByRole('heading', { name: /token and model usage/i })).toBeInTheDocument();
   });
+
+  it('uses whitespace-free breakdown IDs and opens usage in a new tab', async () => {
+    stubFetch(summary);
+    window.history.pushState({}, '', '/');
+    const intake = render(<App />);
+
+    const usageLink = await screen.findByRole('link', { name: 'Usage' });
+    expect(usageLink).toHaveAttribute('target', '_blank');
+    expect(usageLink).toHaveAttribute('rel', 'noopener noreferrer');
+    intake.unmount();
+
+    stubFetch(summary);
+    render(<UsageDashboard />);
+    const byModel = await screen.findByRole('table', { name: 'By model' });
+    expect(byModel.closest('section')).toHaveAttribute('aria-labelledby', 'usage-by-model');
+    expect(document.querySelector('#usage-by-model')).not.toBeNull();
+  });
 });

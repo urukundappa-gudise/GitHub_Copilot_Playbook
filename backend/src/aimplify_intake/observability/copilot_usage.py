@@ -57,6 +57,8 @@ def read_chat_titles(path: Path) -> dict[str, str]:
     titles: dict[str, str] = {}
     for chat in chats if isinstance(chats, list) else []:
         if isinstance(chat, dict) and isinstance(chat.get("chatId"), str):
+            if chat.get("titleSource") == "firstUserMessage":
+                continue
             title = chat.get("title")
             if isinstance(title, str) and title.strip():
                 titles[chat["chatId"]] = _truncate(title)
@@ -87,9 +89,17 @@ def _timestamp(value: object) -> datetime | None:
     if not isinstance(value, str) or not value.strip():
         return None
     try:
-        return datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=UTC)
+        return parsed.astimezone(UTC)
     except ValueError:
         return None
+
+
+def _opaque_chat_label(chat_id: str) -> str:
+    suffix = chat_id.strip().replace("-", "")[:8]
+    return f"Chat {suffix}" if suffix else "Chat"
 
 
 def _percentile(values: list[float], fraction: float) -> float:
@@ -147,8 +157,14 @@ def _normalize(record: dict[str, Any], chat_titles: dict[str, str]) -> dict[str,
     when = _timestamp(record.get("timestamp"))
     chat_id = record.get("chatId") if isinstance(record.get("chatId"), str) else None
     title = chat_titles.get(chat_id or "")
-    if title is None and isinstance(record.get("conversationTitle"), str):
+    if (
+        title is None
+        and record.get("conversationTitleSource") != "firstUserMessage"
+        and isinstance(record.get("conversationTitle"), str)
+    ):
         title = _truncate(record["conversationTitle"]) or None
+    if title is None and chat_id:
+        title = _opaque_chat_label(chat_id)
     return {
         "timestamp": when.isoformat() if when else None,
         "hour": when.strftime("%Y-%m-%dT%H:00") if when else None,

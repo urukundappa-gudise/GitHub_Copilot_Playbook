@@ -101,10 +101,11 @@ select, input { padding:6px 8px; border:1px solid #cbd6cc; border-radius:3px; fo
 
   var metric = 'total_tokens';
   function timeline() {
-    var max = Math.max.apply(null, data.timeline.map(function (b) { return b[metric]; }).concat([1]));
+    var measuredMax = Math.max.apply(null, data.timeline.map(function (b) { return b[metric]; }).concat([0]));
+    var max = measuredMax > 0 ? measuredMax : 1;
     var bars = data.timeline.map(function (b) {
       var label = b.hour.replace('T', ' ') + ': ' + (metric === 'cost_usd' ? usd(b[metric]) : num(b[metric]));
-      return '<div title="' + esc(label) + '" style="height:' + Math.max(1, b[metric] / max * 100) + '%"></div>';
+      return '<div title="' + esc(label) + '" style="height:' + (b[metric] / max * 100) + '%"></div>';
     }).join('');
     var labels = data.timeline.map(function (b) { return '<span>' + esc(b.hour.slice(5).replace('T', ' ').slice(0, 8)) + '</span>'; }).join('');
     return '<div class="controls"><select id="metric">' +
@@ -115,7 +116,8 @@ select, input { padding:6px 8px; border:1px solid #cbd6cc; border-radius:3px; fo
   html += '<section class="panel"><h2>Usage over time (hourly)</h2><div id="timeline"></div></section>';
 
   function breakdown(rows, labelKey) {
-    var max = Math.max.apply(null, rows.map(function (r) { return r.total_tokens; }).concat([1]));
+    var measuredMax = Math.max.apply(null, rows.map(function (r) { return r.total_tokens; }).concat([0]));
+    var max = measuredMax > 0 ? measuredMax : 1;
     return '<div class="scroll"><table><thead><tr><th>Name</th><th>Requests</th><th>Tokens</th><th>Cache</th><th>Cost</th><th>Credits</th><th>Avg latency</th></tr></thead><tbody>' +
       rows.map(function (r) {
         return '<tr><td>' + esc(r[labelKey] || r.key) + '<div class="bar"><i style="width:' + (r.total_tokens / max * 100) + '%"></i></div></td><td>' + num(r.requests) + '</td><td>' + compact(r.total_tokens) +

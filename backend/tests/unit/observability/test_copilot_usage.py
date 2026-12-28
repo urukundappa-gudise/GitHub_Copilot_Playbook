@@ -79,6 +79,48 @@ def test_summary_never_exposes_source_paths_or_prompt_text() -> None:
     assert summary["by_chat"][0]["title"] == "Phase 3"
 
 
+def test_first_message_titles_are_replaced_with_opaque_chat_labels(tmp_path: Path) -> None:
+    path = _write(
+        tmp_path / "usage.jsonl",
+        [json.dumps(_record(
+            chatId="chat-sensitive-123",
+            conversationTitle="private prompt excerpt",
+            conversationTitleSource="firstUserMessage",
+        ))],
+    )
+    (tmp_path / "usage_metadata.json").write_text(
+        json.dumps({"chats": [{
+            "chatId": "chat-sensitive-123",
+            "title": "another private prompt",
+            "titleSource": "firstUserMessage",
+        }]}),
+        encoding="utf-8",
+    )
+
+    summary = load_usage_summary(path)
+    serialized = json.dumps(summary)
+
+    assert "private prompt" not in serialized
+    assert summary["by_chat"][0]["title"] == "Chat chatsens"
+    assert summary["recent_requests"][0]["chat_title"] == "Chat chatsens"
+
+
+def test_timestamps_are_normalized_to_utc_before_sorting_and_buckets() -> None:
+    summary = summarize_usage([
+        _record(timestamp="2026-11-04T14:30:00+02:00"),
+        _record(timestamp="2026-11-04T11:30:00Z"),
+        _record(timestamp="2026-11-04T10:30:00"),
+    ])
+
+    assert summary["period"]["start"].startswith("2026-11-04T10:30:00+00:00")
+    assert summary["period"]["end"].startswith("2026-11-04T12:30:00+00:00")
+    assert [entry["hour"] for entry in summary["timeline"]] == [
+        "2026-11-04T10:00",
+        "2026-11-04T11:00",
+        "2026-11-04T12:00",
+    ]
+
+
 def test_invalid_lines_and_metrics_are_ignored(tmp_path: Path) -> None:
     path = _write(
         tmp_path / "usage.jsonl",

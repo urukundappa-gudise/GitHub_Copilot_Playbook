@@ -36,10 +36,12 @@ function formatMetric(metric: TimelineMetric, value: number) {
 }
 
 function Breakdown({ title, groups, useTitle = false }: { title: string; groups: UsageGroup[]; useTitle?: boolean }) {
-  const max = Math.max(1, ...groups.map((group) => group.total_tokens));
+  const measuredMax = Math.max(0, ...groups.map((group) => group.total_tokens));
+  const max = measuredMax > 0 ? measuredMax : 1;
+  const headingId = `usage-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
   return (
-    <section className="usage-panel" aria-labelledby={`usage-${title}`}>
-      <h2 id={`usage-${title}`}>{title}</h2>
+    <section className="usage-panel" aria-labelledby={headingId}>
+      <h2 id={headingId}>{title}</h2>
       {groups.length ? (
         <div className="usage-scroll">
           <table className="usage-table" aria-label={title}>
@@ -91,7 +93,8 @@ function SummaryCards({ summary }: { summary: UsageSummary }) {
 
 function Timeline({ summary }: { summary: UsageSummary }) {
   const [metric, setMetric] = useState<TimelineMetric>('total_tokens');
-  const max = Math.max(1, ...summary.timeline.map((entry) => entry[metric]));
+  const measuredMax = Math.max(0, ...summary.timeline.map((entry) => entry[metric]));
+  const max = measuredMax > 0 ? measuredMax : 1;
   return (
     <section className="usage-panel" aria-labelledby="usage-timeline">
       <div className="usage-panel-heading">
@@ -112,7 +115,7 @@ function Timeline({ summary }: { summary: UsageSummary }) {
             title={`${formatTime(entry.hour)}: ${formatMetric(metric, entry[metric])}`}
             aria-label={`${formatTime(entry.hour)}: ${formatMetric(metric, entry[metric])}`}
           >
-            <i style={{ height: `${Math.max(1, (entry[metric] / max) * 100)}%` }} />
+            <i style={{ height: `${(entry[metric] / max) * 100}%` }} />
             <span>{entry.hour.slice(5).replace('T', ' ').slice(0, 8)}</span>
           </div>
         ))}
