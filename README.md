@@ -17,6 +17,21 @@ ports. If the Entra values are missing or invalid, sign-in fails closed; do not
 enable mock mode to test real credentials. Use the same `localhost` hostname
 and ports as the registered URLs so the secure session cookie is retained.
 
+## Run Locally
+
+`scripts/run-local.ps1` installs dependencies, builds the frontend and serves the
+app, API and `/usage` dashboard from one port (default `5174`, the registered SSO
+port). Data is kept in SQLite under `backend/.local/` unless `-UsePostgres` is set.
+
+```powershell
+pwsh -File scripts/run-local.ps1                     # then open http://localhost:5174
+pwsh -File scripts/run-local.ps1 -SkipInstall -SkipBuild   # faster restart
+```
+
+`-Auth sso` uses the Entra values in `.env` (the default when they are set);
+`-Auth mock` signs in a local "Test Employee" (the default otherwise); `-Auth off`
+disables sign-in. `./run.ps1` still starts the Vite dev server with hot reload.
+
 ## Copilot Usage Dashboard
 
 `.copilot/usage.jsonl` (and chat titles from `.copilot/usage_metadata.json`) is
