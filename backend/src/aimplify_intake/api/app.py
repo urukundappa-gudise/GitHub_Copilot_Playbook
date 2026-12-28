@@ -41,6 +41,7 @@ from aimplify_intake.graph.intake_graph import create_intake_graph
 from aimplify_intake.ingestion.audio import TranscriptionProvider, transcribe_audio
 from aimplify_intake.ingestion.buffers import read_request_stream_to_memory
 from aimplify_intake.ingestion.documents import extract_docx, extract_pdf, extract_pptx
+from aimplify_intake.observability.copilot_usage import load_usage_summary, resolve_usage_path
 from aimplify_intake.observability.logging import configure_uvicorn_access_log_redaction
 from aimplify_intake.persistence.models import FieldValue, IdeaSubmission
 from aimplify_intake.persistence.repositories import (
@@ -127,6 +128,7 @@ def create_app(
     frontend_dist: Path | str | None = None,
     auth_settings: AuthSettings | None = None,
     oidc_provider: Any | None = None,
+    usage_path: Path | str | None = None,
 ) -> FastAPI:
     """Create an app; production identity verification is supplied by the OIDC integration."""
     configure_uvicorn_access_log_redaction()
@@ -175,6 +177,7 @@ def create_app(
     if app_origin:
         configured_origins.add(app_origin)
     app.state.allowed_origins = configured_origins
+    app.state.usage_path = resolve_usage_path(usage_path)
 
     def subject_for(cookie: str | None) -> str:
         if not cookie:
@@ -559,6 +562,13 @@ def create_app(
             samesite="lax",
         )
         return response
+
+    @app.get("/api/v1/usage")
+    async def usage_summary(request: Request) -> JSONResponse:
+        if app.state.identity_verifier is not None or settings.auth_required:
+            subject_for(request.cookies.get("oidc_session"))
+        summary = await asyncio.to_thread(load_usage_summary, app.state.usage_path)
+        return JSONResponse(summary, headers={"Cache-Control": "no-store"})
 
     @app.post("/api/v1/sessions", status_code=201)
     async def create_session(request: Request, response: Response) -> dict[str, str]:

@@ -6,6 +6,7 @@ import { SafetyDenialBanner } from './components/SafetyDenialBanner';
 import { SourcePicker } from './components/SourcePicker';
 import { AuthenticationStatus } from './components/AuthenticationStatus';
 import { LoginPage } from './components/LoginPage';
+import { UsageDashboard } from './components/UsageDashboard';
 import {
   connectIntakeSocket,
   decodeSubmissionReceipt,
@@ -37,6 +38,7 @@ const HUMAN_ONLY_FIELD_KEYS = new Set([
 export default function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
   if (path === '/login') return <LoginPage />;
+  if (path === '/usage') return <UsageDashboard />;
   return <IntakeApplication />;
 }
 
@@ -516,6 +518,7 @@ function IntakeApplication() {
           <span>AIMPLIFY <small>IDEA INTAKE</small></span>
         </a>
         <div className="session-status"><span className="status-dot" />{status.replace(/_/g, ' ')}</div>
+        <a className="topbar-link" href="/usage">Usage</a>
         <AuthenticationStatus
           required={authRequired}
           loading={authLoading}

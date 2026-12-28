@@ -17,6 +17,27 @@ ports. If the Entra values are missing or invalid, sign-in fails closed; do not
 enable mock mode to test real credentials. Use the same `localhost` hostname
 and ports as the registered URLs so the secure session cookie is retained.
 
+## Copilot Usage Dashboard
+
+`.copilot/usage.jsonl` (and chat titles from `.copilot/usage_metadata.json`) is
+aggregated into tokens, estimated cost, AI credits, cache-hit rate and latency by
+model, feature, chat, request type and hour. Source log paths and prompt text are
+never included in the output.
+
+- **In the app:** sign in and open `/usage` (or the **Usage** link in the top bar).
+  The page reads `GET /api/v1/usage`, which requires the same SSO session as the
+  intake API. Set `COPILOT_USAGE_PATH` to read telemetry from another location;
+  when the file is absent the page reports that no telemetry is available.
+- **Offline report:** generate a single self-contained HTML file that opens
+  without a server or network access:
+
+```powershell
+uv run --project backend python backend/scripts/build_usage_dashboard.py --output copilot-usage-dashboard.html
+```
+
+Use `--input` to point at another `usage.jsonl` and `--recent` to change how many
+requests appear in the request table (default 1000).
+
 ## Stage 6: Maintain
 
 The Drift Detector runs every 15 minutes and on `repository_dispatch` events
