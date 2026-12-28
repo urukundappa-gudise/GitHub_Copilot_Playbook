@@ -33,7 +33,7 @@ describe('human declarations', () => {
     const view = render(<HumanDeclarations sessionId={sessionId} fields={humanFields} onSaved={saved} onBusyChange={busy} />);
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.change(screen.getByLabelText(/submitter signature/i), { target: { value: 'Example' } });
-    fireEvent.change(screen.getByLabelText(/date of submission/i), { target: { value: '2026-11-11' } });
+    fireEvent.change(screen.getByLabelText(/date of submission/i), { target: { value: '11-11-2026' } });
     const form = screen.getByRole('button', { name: /save declaration/i }).closest('form');
     if (!form) throw new Error('Declaration form missing');
     fireEvent.submit(form);
@@ -82,7 +82,7 @@ describe('human declarations', () => {
 
     const declaration = await screen.findByRole('checkbox', { name: /declaration accepted/i });
     const signature = screen.getByRole('textbox', { name: /submitter signature/i });
-    expect(screen.getByLabelText(/date of submission/i)).toHaveAttribute('type', 'date');
+    expect(screen.getByLabelText(/date of submission/i)).toHaveAttribute('placeholder', 'DD-MM-YYYY');
     const notes = screen.getByRole('textbox', { name: /additional notes for reviewer/i });
 
     fireEvent.change(screen.getByRole('textbox', { name: /message/i }), {
@@ -97,7 +97,7 @@ describe('human declarations', () => {
     fireEvent.click(declaration);
     fireEvent.change(signature, { target: { value: 'Jordan Lee' } });
     fireEvent.change(screen.getByLabelText(/date of submission/i), {
-      target: { value: '2026-11-04' },
+      target: { value: '04-11-2026' },
     });
     fireEvent.click(screen.getByRole('button', { name: /save declaration/i }));
     await waitFor(() => expect(fetchMock.mock.calls.filter(([url, init]) =>
@@ -119,5 +119,54 @@ describe('human declarations', () => {
       'reviewer_notes',
     ]);
     expect(savedRequests.every(([, init]) => JSON.parse(String(init?.body)).value !== 'AI suggestion')).toBe(true);
+    expect(JSON.parse(String(savedRequests[2][1]?.body)).value).toBe('2026-11-04');
+  });
+
+  it('masks the date of submission to DD-MM-YYYY digits', () => {
+    render(<HumanDeclarations sessionId={sessionId} fields={humanFields} onSaved={vi.fn()} />);
+    const date = screen.getByLabelText(/date of submission/i);
+    fireEvent.change(date, { target: { value: '05a05/1977xyz99' } });
+    expect(date).toHaveValue('05-05-1977');
+    fireEvent.change(date, { target: { value: 'abc' } });
+    expect(date).toHaveValue('');
+  });
+
+  it('shows a saved ISO date as DD-MM-YYYY', () => {
+    const fields = humanFields.map((field) => field.field_key === 'date_of_submission'
+      ? { ...field, value: '1977-05-05', origin: 'human_entered' as const }
+      : field);
+    render(<HumanDeclarations sessionId={sessionId} fields={fields} onSaved={vi.fn()} />);
+    expect(screen.getByLabelText(/date of submission/i)).toHaveValue('05-05-1977');
+  });
+
+  it.each(['31-02-2024', '29-02-2023', '00-05-1977', '05-13-1977', '05-05-0977', '05-05-19'])(
+    'rejects the invalid date %s without saving',
+    (value) => {
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      render(<HumanDeclarations sessionId={sessionId} fields={humanFields} onSaved={vi.fn()} />);
+      fireEvent.click(screen.getByRole('checkbox'));
+      fireEvent.change(screen.getByLabelText(/submitter signature/i), { target: { value: 'Example' } });
+      const date = screen.getByLabelText(/date of submission/i);
+      fireEvent.change(date, { target: { value } });
+      fireEvent.blur(date);
+      expect(screen.getByRole('alert')).toHaveTextContent('DD-MM-YYYY');
+      expect(date).toHaveAttribute('aria-invalid', 'true');
+      const form = screen.getByRole('button', { name: /save declaration/i }).closest('form');
+      if (!form) throw new Error('Declaration form missing');
+      fireEvent.submit(form);
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('accepts a leap day and clears the error once the date is valid', () => {
+    render(<HumanDeclarations sessionId={sessionId} fields={humanFields} onSaved={vi.fn()} />);
+    const date = screen.getByLabelText(/date of submission/i);
+    fireEvent.change(date, { target: { value: '30-02-2024' } });
+    fireEvent.blur(date);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    fireEvent.change(date, { target: { value: '29-02-2024' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(date).not.toHaveAttribute('aria-invalid');
   });
 });

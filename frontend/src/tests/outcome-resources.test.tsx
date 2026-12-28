@@ -176,7 +176,7 @@ describe('owned outcome resources', () => {
       await screen.findByText('What is the title?');
       fireEvent.click(screen.getByRole('checkbox'));
       fireEvent.change(screen.getByLabelText('Submitter Signature'), { target: { value: 'Saved signature' } });
-      fireEvent.change(screen.getByLabelText('Date of Submission'), { target: { value: '2026-11-11' } });
+      fireEvent.change(screen.getByLabelText('Date of Submission'), { target: { value: '11-11-2026' } });
       fireEvent.click(screen.getByRole('button', { name: 'Save Declaration' }));
       await waitFor(() => expect(screen.getByRole('button', { name: 'Save Declaration' })).toBeEnabled());
       fireEvent.change(screen.getByLabelText('Additional Notes for Reviewer'), { target: { value: 'Saved reviewer note' } });
