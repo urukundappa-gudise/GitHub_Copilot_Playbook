@@ -37,7 +37,8 @@ disables sign-in. `./run.ps1` still starts the Vite dev server with hot reload.
 `.copilot/usage.jsonl` (and chat titles from `.copilot/usage_metadata.json`) is
 aggregated into tokens, estimated cost, AI credits, cache-hit rate and latency by
 model, feature, chat, request type and hour. Source log paths and prompt text are
-never included in the output.
+never included in the output; titles marked as derived from the first user message
+are replaced by an opaque chat identifier when no other title is available.
 
 - **In the app:** sign in and open `/usage` (or the **Usage** link in the top bar).
   The page reads `GET /api/v1/usage`, which requires the same SSO session as the

@@ -56,6 +56,24 @@ def test_embedded_data_cannot_break_out_of_script_tag(tmp_path: Path) -> None:
     assert content.count("</script>") == 2
 
 
+def test_offline_dashboard_excludes_first_message_titles(tmp_path: Path) -> None:
+    path = _usage(tmp_path / "usage.jsonl", "record prompt excerpt")
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record["conversationTitleSource"] = "firstUserMessage"
+    path.write_text(json.dumps(record), encoding="utf-8")
+    (tmp_path / "usage_metadata.json").write_text(json.dumps({"chats": [{
+        "chatId": "chat-1", "title": "metadata prompt excerpt", "titleSource": "firstUserMessage",
+    }]}), encoding="utf-8")
+    output = tmp_path / "dashboard.html"
+
+    dashboard.main(["--input", str(path), "--output", str(output)])
+
+    content = output.read_text(encoding="utf-8")
+    assert "prompt excerpt" not in content
+    assert '"chat_title": "chat-1"' in content
+    assert '"title": "chat-1"' in content
+
+
 def test_missing_input_fails(tmp_path: Path) -> None:
     with pytest.raises(SystemExit):
         dashboard.main(["--input", str(tmp_path / "missing.jsonl"), "--output", str(tmp_path / "x.html")])
