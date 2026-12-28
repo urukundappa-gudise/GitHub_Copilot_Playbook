@@ -9,6 +9,10 @@ export default [
   { ignores: ['dist', 'build', 'coverage', 'node_modules', '*.min.js'] },
   js.configs.recommended,
   {
+    files: ['*.config.js'],
+    languageOptions: { globals: globals.node },
+  },
+  {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
       parser: tsParser,

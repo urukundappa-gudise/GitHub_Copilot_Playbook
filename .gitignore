@@ -23,6 +23,9 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Generated usage dashboards
+copilot-usage-dashboard.html
+
 # Build outputs
 build/
 dist/
