@@ -518,7 +518,7 @@ function IntakeApplication() {
           <span>AIMPLIFY <small>IDEA INTAKE</small></span>
         </a>
         <div className="session-status"><span className="status-dot" />{status.replace(/_/g, ' ')}</div>
-        <a className="topbar-link" href="/usage">Usage</a>
+        <a className="topbar-link" href="/usage" target="_blank" rel="noopener noreferrer">Usage</a>
         <AuthenticationStatus
           required={authRequired}
           loading={authLoading}
