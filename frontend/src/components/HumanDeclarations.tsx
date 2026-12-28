@@ -1,5 +1,10 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { HumanFieldUpdate, IntakeFieldState, saveHumanField } from '../services/intake';
+import {
+  isoToSubmissionDate,
+  maskSubmissionDate,
+  submissionDateToIso,
+} from '../services/submissionDate';
 
 type Props = {
   sessionId: string;
@@ -9,6 +14,8 @@ type Props = {
   onDirtyChange?: (dirty: boolean) => void;
   onBusyChange?: (busy: boolean) => void;
 };
+
+const DATE_ERROR = 'Enter a valid Date of Submission as DD-MM-YYYY, for example 05-05-1977.';
 
 const FIELD_KEYS = {
   accepted: 'declaration_accepted',
@@ -34,10 +41,11 @@ export function HumanDeclarations({
     initialValues.get(FIELD_KEYS.accepted) === 'true',
   );
   const [signature, setSignature] = useState(initialValues.get(FIELD_KEYS.signature) ?? '');
-  const [date, setDate] = useState(initialValues.get(FIELD_KEYS.date) ?? '');
+  const [date, setDate] = useState(isoToSubmissionDate(initialValues.get(FIELD_KEYS.date) ?? ''));
   const [notes, setNotes] = useState(initialValues.get(FIELD_KEYS.notes) ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [dateError, setDateError] = useState('');
   const previousValues = useRef(initialValues);
   const mounted = useRef(false);
   const saving = useRef(false);
@@ -48,7 +56,7 @@ export function HumanDeclarations({
   const dirty =
     accepted !== (initialValues.get(FIELD_KEYS.accepted) === 'true') ||
     signature !== (initialValues.get(FIELD_KEYS.signature) ?? '') ||
-    date !== (initialValues.get(FIELD_KEYS.date) ?? '') ||
+    date !== isoToSubmissionDate(initialValues.get(FIELD_KEYS.date) ?? '') ||
     notes !== (initialValues.get(FIELD_KEYS.notes) ?? '');
 
   useEffect(() => {
@@ -69,7 +77,8 @@ export function HumanDeclarations({
       setSignature(currentValues.get(FIELD_KEYS.signature) ?? '');
     }
     if (currentValues.get(FIELD_KEYS.date) !== previous.get(FIELD_KEYS.date)) {
-      setDate(currentValues.get(FIELD_KEYS.date) ?? '');
+      setDate(isoToSubmissionDate(currentValues.get(FIELD_KEYS.date) ?? ''));
+      setDateError('');
     }
     if (currentValues.get(FIELD_KEYS.notes) !== previous.get(FIELD_KEYS.notes)) {
       setNotes(currentValues.get(FIELD_KEYS.notes) ?? '');
@@ -80,6 +89,12 @@ export function HumanDeclarations({
   async function saveDeclaration(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (disabled || saving.current) return;
+    const isoDate = submissionDateToIso(date);
+    if (!isoDate) {
+      setDateError(DATE_ERROR);
+      return;
+    }
+    setDateError('');
     saving.current = true;
     setBusy(true);
     setError('');
@@ -87,7 +102,7 @@ export function HumanDeclarations({
       const updates = await Promise.allSettled([
         saveHumanField(sessionId, FIELD_KEYS.accepted, accepted),
         saveHumanField(sessionId, FIELD_KEYS.signature, signature),
-        saveHumanField(sessionId, FIELD_KEYS.date, date),
+        saveHumanField(sessionId, FIELD_KEYS.date, isoDate),
       ]);
       if (!mounted.current) return;
       for (const result of updates) {
@@ -153,12 +168,26 @@ export function HumanDeclarations({
         <input
           id="date-of-submission"
           className="human-field-input"
-          type="date"
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="DD-MM-YYYY"
+          maxLength={10}
           required
           value={date}
+          aria-invalid={dateError ? true : undefined}
+          aria-describedby={dateError ? 'date-of-submission-error' : undefined}
           disabled={disabled || busy}
-          onChange={(event) => setDate(event.target.value)}
+          onChange={(event) => {
+            const next = maskSubmissionDate(event.target.value);
+            setDate(next);
+            if (dateError && submissionDateToIso(next)) setDateError('');
+          }}
+          onBlur={() => setDateError(date && !submissionDateToIso(date) ? DATE_ERROR : '')}
         />
+        {dateError && (
+          <p id="date-of-submission-error" className="human-field-error" role="alert">{dateError}</p>
+        )}
         <button className="human-save-button" type="submit" disabled={disabled || busy}>
           Save Declaration
         </button>
