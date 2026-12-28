@@ -35,6 +35,9 @@ def _usage_file(tmp_path: Path) -> Path:
                 "costUsd": 0.5,
                 "aiCredits": 50,
                 "durationMs": 900,
+                "chatId": "chat-1",
+                "conversationTitle": "record prompt excerpt",
+                "conversationTitleSource": "firstUserMessage",
                 "sourceLog": "/home/someone/private.log",
             }
         )
@@ -69,6 +72,9 @@ def test_usage_requires_authentication_when_auth_is_required(tmp_path: Path) -> 
 
 
 def test_authenticated_usage_returns_aggregates_without_raw_paths(tmp_path: Path) -> None:
+    (tmp_path / "usage_metadata.json").write_text(json.dumps({"chats": [{
+        "chatId": "chat-1", "title": "metadata prompt excerpt", "titleSource": "firstUserMessage",
+    }]}), encoding="utf-8")
     app = create_app(
         database_url="sqlite+pysqlite:///:memory:",
         auth_settings=_settings(True),
@@ -86,6 +92,9 @@ def test_authenticated_usage_returns_aggregates_without_raw_paths(tmp_path: Path
     assert body["totals"]["total_tokens"] == 150
     assert body["by_model"][0]["key"] == "gpt-test"
     assert "private.log" not in response.text
+    assert "prompt excerpt" not in response.text
+    assert body["by_chat"][0]["title"] == "chat-1"
+    assert body["recent_requests"][0]["chat_title"] == "chat-1"
 
 
 def test_usage_reports_unavailable_when_telemetry_is_missing(tmp_path: Path) -> None:

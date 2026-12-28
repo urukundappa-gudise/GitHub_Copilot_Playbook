@@ -112,6 +112,35 @@ def test_chat_titles_come_from_metadata_and_are_truncated(tmp_path: Path) -> Non
     assert len(summary["by_chat"][0]["title"]) == 80
 
 
+def test_first_message_titles_are_excluded_from_metadata_and_record_fallback(tmp_path: Path) -> None:
+    path = _write(
+        tmp_path / "usage.jsonl",
+        [
+            json.dumps(_record(chatId="chat-1", conversationTitle="record secret",
+                               conversationTitleSource="firstUserMessage")),
+            json.dumps(_record(chatId="chat-2", conversationTitle="Safe fallback")),
+            json.dumps(_record(chatId="chat-3", conversationTitle="record secret 2",
+                               conversationTitleSource="firstUserMessage")),
+        ],
+    )
+    metadata = tmp_path / "usage_metadata.json"
+    metadata.write_text(json.dumps({"chats": [
+        {"chatId": "chat-1", "title": "metadata secret", "titleSource": "firstUserMessage"},
+        {"chatId": "chat-2", "title": "metadata secret 2", "titleSource": "firstUserMessage"},
+        {"chatId": "chat-3", "title": "Safe metadata", "titleSource": "generated"},
+    ]}), encoding="utf-8")
+
+    summary = load_usage_summary(path)
+    assert read_chat_titles(metadata) == {"chat-3": "Safe metadata"}
+    assert {group["key"]: group["title"] for group in summary["by_chat"]} == {
+        "chat-1": "chat-1", "chat-2": "Safe fallback", "chat-3": "Safe metadata",
+    }
+    assert {row["chat_title"] for row in summary["recent_requests"]} == {
+        "chat-1", "Safe fallback", "Safe metadata",
+    }
+    assert "secret" not in json.dumps(summary)
+
+
 def test_missing_file_reports_unavailable(tmp_path: Path) -> None:
     summary = load_usage_summary(tmp_path / "missing.jsonl")
 

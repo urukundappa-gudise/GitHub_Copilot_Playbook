@@ -58,7 +58,11 @@ def read_chat_titles(path: Path) -> dict[str, str]:
     for chat in chats if isinstance(chats, list) else []:
         if isinstance(chat, dict) and isinstance(chat.get("chatId"), str):
             title = chat.get("title")
-            if isinstance(title, str) and title.strip():
+            if (
+                chat.get("titleSource") != "firstUserMessage"
+                and isinstance(title, str)
+                and title.strip()
+            ):
                 titles[chat["chatId"]] = _truncate(title)
     return titles
 
@@ -147,7 +151,11 @@ def _normalize(record: dict[str, Any], chat_titles: dict[str, str]) -> dict[str,
     when = _timestamp(record.get("timestamp"))
     chat_id = record.get("chatId") if isinstance(record.get("chatId"), str) else None
     title = chat_titles.get(chat_id or "")
-    if title is None and isinstance(record.get("conversationTitle"), str):
+    if (
+        title is None
+        and record.get("conversationTitleSource") != "firstUserMessage"
+        and isinstance(record.get("conversationTitle"), str)
+    ):
         title = _truncate(record["conversationTitle"]) or None
     return {
         "timestamp": when.isoformat() if when else None,
@@ -196,7 +204,7 @@ def summarize_usage(
     for group in by_chat:
         group["title"] = titles.get(group["key"]) or next(
             (row["chat_title"] for row in chat_rows if row["chat_id"] == group["key"] and row["chat_title"]),
-            None,
+            group["key"],
         )
 
     timeline_buckets: dict[str, _Bucket] = defaultdict(_Bucket)
@@ -205,7 +213,11 @@ def summarize_usage(
 
     recent = [
         {
-            key: int(value) if key in TOKEN_FIELDS else value
+            key: (
+                int(value) if key in TOKEN_FIELDS
+                else (value or row["chat_id"]) if key == "chat_title"
+                else value
+            )
             for key, value in row.items()
             if key not in {"hour", "chat_id"}
         }
