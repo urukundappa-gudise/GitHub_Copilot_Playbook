@@ -38,6 +38,8 @@ disables sign-in. `./run.ps1` still starts the Vite dev server with hot reload.
 aggregated into tokens, estimated cost, AI credits, cache-hit rate and latency by
 model, feature, chat, request type and hour. Source log paths and prompt text are
 never included in the output.
+Timestamps and hourly buckets use UTC; timestamps without a timezone are assumed
+to be UTC.
 
 - **In the app:** sign in and open `/usage` (or the **Usage** link in the top bar).
   The page reads `GET /api/v1/usage`, which requires the same SSO session as the
