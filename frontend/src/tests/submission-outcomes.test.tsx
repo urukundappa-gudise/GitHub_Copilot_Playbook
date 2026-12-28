@@ -23,6 +23,12 @@ function stubFetch(fetchMock: ReturnType<typeof vi.fn>) {
   });
 }
 
+async function findEnabledSubmit(): Promise<HTMLElement> {
+  const submit = await screen.findByRole('button', { name: /submit idea/i });
+  await waitFor(() => expect(submit).toBeEnabled());
+  return submit;
+}
+
 function state(session: string, ready = true) {
   return {
     session_id: session,
@@ -51,7 +57,7 @@ describe('submission outcomes', () => {
       .mockResolvedValueOnce(response({ session_id: sessionId, status: 'submitted', submitted_at: '2026-11-11T12:00:00Z' }));
     stubFetch(fetchMock);
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: /submit idea/i }));
+    fireEvent.click(await findEnabledSubmit());
     expect(await screen.findByRole('alert')).toHaveTextContent(/idea is submitted.*dialog could not be displayed/i);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /start a new idea/i })).toBeEnabled();
@@ -70,7 +76,7 @@ describe('submission outcomes', () => {
       .mockResolvedValueOnce(response({ ...state(sessionId), status: 'submitted', submitted_at: '2026-11-11T12:00:00Z' }));
     stubFetch(fetchMock);
     render(<App />);
-    const submit = await screen.findByRole('button', { name: /submit idea/i });
+    const submit = await findEnabledSubmit();
     fireEvent.click(submit);
     fireEvent.click(submit);
     expect(fetchMock).toHaveBeenCalledTimes(3);
@@ -90,7 +96,7 @@ describe('submission outcomes', () => {
       .mockResolvedValueOnce(response({ ...state(sessionId, false), readiness: { ready: false, missing_fields: [], invalid_fields: ['submitter_email'] } }));
     stubFetch(fetchMock);
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: /submit idea/i }));
+    fireEvent.click(await findEnabledSubmit());
     expect(await screen.findByRole('alert')).toHaveTextContent('submitter_email');
     expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled();
     expect(fetchMock).toHaveBeenCalledTimes(3);
@@ -188,7 +194,7 @@ describe('submission outcomes', () => {
     fireEvent.change(await screen.findByRole('textbox', { name: /submitter signature/i }), {
       target: { value: 'Changed signature' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /submit/i }));
+    fireEvent.click(await findEnabledSubmit());
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/save your declaration/i);
     expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/submit'))).toHaveLength(0);
@@ -237,7 +243,7 @@ describe('submission outcomes', () => {
     stubFetch(fetchMock);
     render(<App />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /submit/i }));
+    fireEvent.click(await findEnabledSubmit());
     expect(await screen.findByRole('dialog')).toHaveAccessibleName(/idea submitted/i);
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
 
@@ -259,11 +265,11 @@ describe('submission outcomes', () => {
     stubFetch(fetchMock);
     render(<App />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /submit/i }));
+    fireEvent.click(await findEnabledSubmit());
     fireEvent.click(await screen.findByRole('button', { name: /start a new idea/i }));
 
     await waitFor(() => expect(fetchMock.mock.calls.filter(([url, init]) => String(url) === '/api/v1/sessions' && init?.method === 'POST')).toHaveLength(2));
-    expect(screen.getByRole('textbox', { name: /message/i })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole('textbox', { name: /message/i })).toBeEnabled());
     await waitFor(() => expect(screen.getByRole('textbox', { name: /message/i })).toHaveFocus());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -278,7 +284,7 @@ describe('submission outcomes', () => {
     stubFetch(fetchMock);
     render(<App />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /submit/i }));
+    fireEvent.click(await findEnabledSubmit());
     expect(await screen.findByRole('button', { name: /check submission status/i })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: /message/i })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: /check submission status/i }));
@@ -301,7 +307,7 @@ describe('submission outcomes', () => {
     stubFetch(fetchMock);
     render(<App />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /submit/i }));
+    fireEvent.click(await findEnabledSubmit());
     fireEvent.click(await screen.findByRole('button', { name: /start a new idea/i }));
     fireEvent.click(await screen.findByRole('button', { name: /retry new idea setup/i }));
 
