@@ -159,6 +159,19 @@ describe('human declarations', () => {
     },
   );
 
+  it('offers a calendar that fills the typed DD-MM-YYYY value', () => {
+    render(<HumanDeclarations sessionId={sessionId} fields={humanFields} onSaved={vi.fn()} />);
+    const picker = screen.getByTestId('date-of-submission-picker') as HTMLInputElement;
+    const showPicker = vi.fn();
+    picker.showPicker = showPicker;
+    fireEvent.click(screen.getByRole('button', { name: /open calendar/i }));
+    expect(showPicker).toHaveBeenCalledTimes(1);
+    fireEvent.change(picker, { target: { value: '1977-05-05' } });
+    expect(screen.getByLabelText(/date of submission/i)).toHaveValue('05-05-1977');
+    fireEvent.change(screen.getByLabelText(/date of submission/i), { target: { value: '29-02-2024' } });
+    expect(picker).toHaveValue('2024-02-29');
+  });
+
   it('accepts a leap day and clears the error once the date is valid', () => {
     render(<HumanDeclarations sessionId={sessionId} fields={humanFields} onSaved={vi.fn()} />);
     const date = screen.getByLabelText(/date of submission/i);

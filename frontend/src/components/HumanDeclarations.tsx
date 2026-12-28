@@ -47,6 +47,7 @@ export function HumanDeclarations({
   const [error, setError] = useState('');
   const [dateError, setDateError] = useState('');
   const previousValues = useRef(initialValues);
+  const datePicker = useRef<HTMLInputElement>(null);
   const mounted = useRef(false);
   const saving = useRef(false);
   useEffect(() => {
@@ -119,6 +120,17 @@ export function HumanDeclarations({
     }
   }
 
+  function openDatePicker() {
+    const picker = datePicker.current;
+    if (!picker) return;
+    try {
+      picker.showPicker();
+    } catch {
+      picker.focus();
+      picker.click();
+    }
+  }
+
   async function saveNotes(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (disabled || saving.current) return;
@@ -165,26 +177,58 @@ export function HumanDeclarations({
           onChange={(event) => setSignature(event.target.value)}
         />
         <label className="human-field-label" htmlFor="date-of-submission">Date of Submission</label>
-        <input
-          id="date-of-submission"
-          className="human-field-input"
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder="DD-MM-YYYY"
-          maxLength={10}
-          required
-          value={date}
-          aria-invalid={dateError ? true : undefined}
-          aria-describedby={dateError ? 'date-of-submission-error' : undefined}
-          disabled={disabled || busy}
-          onChange={(event) => {
-            const next = maskSubmissionDate(event.target.value);
-            setDate(next);
-            if (dateError && submissionDateToIso(next)) setDateError('');
-          }}
-          onBlur={() => setDateError(date && !submissionDateToIso(date) ? DATE_ERROR : '')}
-        />
+        <div className="date-field">
+          <input
+            id="date-of-submission"
+            className="human-field-input"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="DD-MM-YYYY"
+            maxLength={10}
+            required
+            value={date}
+            aria-invalid={dateError ? true : undefined}
+            aria-describedby={dateError ? 'date-of-submission-error' : undefined}
+            disabled={disabled || busy}
+            onChange={(event) => {
+              const next = maskSubmissionDate(event.target.value);
+              setDate(next);
+              if (dateError && submissionDateToIso(next)) setDateError('');
+            }}
+            onBlur={() => setDateError(date && !submissionDateToIso(date) ? DATE_ERROR : '')}
+          />
+          <input
+            ref={datePicker}
+            className="date-field-native"
+            type="date"
+            tabIndex={-1}
+            aria-hidden="true"
+            data-testid="date-of-submission-picker"
+            min="1900-01-01"
+            value={submissionDateToIso(date) ?? ''}
+            disabled={disabled || busy}
+            onChange={(event) => {
+              setDate(isoToSubmissionDate(event.target.value));
+              setDateError('');
+            }}
+          />
+          <button
+            className="date-field-button"
+            type="button"
+            aria-label="Open calendar"
+            title="Choose from calendar"
+            disabled={disabled || busy}
+            onClick={openDatePicker}
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+              <path
+                fill="currentColor"
+                d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3V2Zm12 8H5v9h14v-9ZM5 8h14V6H5v2Zm2 4h2v2H7v-2Zm4 0h2v2h-2v-2Zm4 0h2v2h-2v-2Z"
+              />
+            </svg>
+          </button>
+        </div>
         {dateError && (
           <p id="date-of-submission-error" className="human-field-error" role="alert">{dateError}</p>
         )}
