@@ -127,3 +127,27 @@ def test_recent_requests_are_limited_and_newest_first() -> None:
 
     assert [row["timestamp"][:16] for row in recent] == ["2026-11-04T10:04", "2026-11-04T10:03"]
     assert isinstance(recent[0]["prompt_tokens"], int)
+
+
+def test_timestamps_are_normalized_to_utc_before_sorting_and_grouping() -> None:
+    summary = summarize_usage(
+        [
+            _record(timestamp="2026-11-04T10:00:00+02:00", model="older"),
+            _record(timestamp="2026-11-04T09:00:00Z", model="newer"),
+            _record(timestamp="2026-11-04T03:30:00-05:00", model="same-hour"),
+            _record(timestamp="2026-11-04 08:45:00", model="naive"),
+            _record(timestamp="invalid", model="invalid"),
+        ],
+        recent_limit=2,
+    )
+
+    assert summary["period"] == {
+        "start": "2026-11-04T08:00:00+00:00",
+        "end": "2026-11-04T09:00:00+00:00",
+    }
+    assert [row["model"] for row in summary["recent_requests"]] == ["newer", "naive"]
+    assert [(row["hour"], row["requests"]) for row in summary["timeline"]] == [
+        ("2026-11-04T08:00", 3),
+        ("2026-11-04T09:00", 1),
+    ]
+    assert summary["totals"]["requests"] == 5
